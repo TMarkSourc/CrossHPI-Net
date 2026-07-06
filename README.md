@@ -15,7 +15,7 @@ probability .
   <img src="Model architecture diagram.png" width="900">
 </p>
 
-Install
+##Install
 
 ```bash
 <strong>git clone https://github.com/your-username/CrossHPI-Net
@@ -24,7 +24,7 @@ conda env create --file environment.yml
 conda activate crosshpi<strong>
 ```
 
- Data Preparation
+## Data Preparation
 
 1. Download protein sequences in FASTA format
 2. Extract ESM-2 embeddings (three-granularity: CLS / segment / EOS):
