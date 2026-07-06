@@ -1,0 +1,13 @@
+{
+  "pathogen_id": "A0A0F6AZQ1",
+  "human_id": "O00399",
+  "prediction": 0.24604886770248413,
+  "n_bac_segments": 5,
+  "n_hum_segments": 3,
+  "gate_alpha": 0.4999192953109741,
+  "bac_dominance_sn": 0.5099911093711853,
+  "bac_dominance_sp": 0.5197876691818237,
+  "sn_magnitude": 7.024627208709717,
+  "sp_magnitude": 8.54445743560791,
+  "interaction_mode": "pathogen_active"
+}

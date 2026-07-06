@@ -1,0 +1,21 @@
+name: crosshpi
+channels:
+  - pytorch
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.9
+  - pip
+  - numpy
+  - pandas>=2.0
+  - scipy
+  - scikit-learn>=1.0
+  - matplotlib
+  - pip:
+    - torch>=2.0
+    - xgboost>=2.0
+    - lightgbm>=4.0
+    - fair-esm
+    - biopython
+    - pytorch-lightning==1.9.0
+    - torchmetrics
