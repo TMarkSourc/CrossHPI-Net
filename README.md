@@ -15,27 +15,27 @@ probability .
   <img src="Model architecture diagram.png" width="900">
 </p>
 
-<h>Install<h>
+Install
 
-<pre><strong>```bash
-git clone https://github.com/your-username/CrossHPI-Net
+```bash
+<strong>git clone https://github.com/your-username/CrossHPI-Net
 cd CrossHPI-Net
 conda env create --file environment.yml
-conda activate crosshpi
-```<strong><pre>
+conda activate crosshpi<strong>
+```
 
-<h> Data Preparation<h>
+ Data Preparation
 
 1. Download protein sequences in FASTA format
 2. Extract ESM-2 embeddings (three-granularity: CLS / segment / EOS):
 
-<pre><strong>```bash
-python scripts/Extract_esm2_full.py --input proteins.fasta --out_dir esm2_full/
-```<strong><pre>
+```bash<pre><strong>
+python scripts/Extract_esm2_full.py --input proteins.fasta --out_dir esm2_full/<strong><pre>
+```
 ## Training
 
-<pre><strong>```bash
-python scripts/Train_APM.py \
+```bash
+<pre><strong>python scripts/Train_APM.py \
     --train_csv data/train_set.csv \
     --test_csv  data/test_set.csv \
     --esm_dir   esm2_full/ \
@@ -43,9 +43,9 @@ python scripts/Train_APM.py \
     --model esm2amp \
     --segment_len 64 --max_segments 16 --enc_layers 2 \
     --batch_size 16 --lr 3e-5 --focal_alpha 0.25 \
-    --epochs 30 --patience 8 --val_ratio 0.1 --cv_folds 5
-```<strong><pre>
-<h>3. Prepare train/test CSV with columns: `pathogen_protein_id,human_protein_id,label`<h>
+    --epochs 30 --patience 8 --val_ratio 0.1 --cv_folds 5<strong><pre>
+```
+3. Prepare train/test CSV with columns: `pathogen_protein_id,human_protein_id,label`
 # PipB2–MARK2. 
 Segment importance was overlaid on the protein domain architecture, identifying the KA1 autoinhibitory domain (aa 739–788) as the primary candidate target. The cross-protein attention heatmap further supported the localization of this region, while the convergent evolution model suggested that PipB2 and SARS-CoV-2 Orf9b independently target the regulatory domain of MARK2.
 
