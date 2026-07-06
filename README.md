@@ -15,7 +15,7 @@ probability .
   <img src="Model architecture diagram.png" width="900">
 </p>
 
-##Install
+## Install
 
 ```bash
 <strong>git clone https://github.com/your-username/CrossHPI-Net
