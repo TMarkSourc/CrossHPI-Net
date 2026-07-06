@@ -25,17 +25,17 @@ conda activate crosshpi<strong>
 ```
 
 ## Data Preparation
-
 1. Download protein sequences in FASTA format
 2. Extract ESM-2 embeddings (three-granularity: CLS / segment / EOS):
+3. Prepare train/test CSV with columns: `pathogen_protein_id,human_protein_id,label`
 
-```bash<pre><strong>
-python scripts/Extract_esm2_full.py --input proteins.fasta --out_dir esm2_full/<strong><pre>
+```bash
+python scripts/Extract_esm2_full.py --input proteins.fasta --out_dir esm2_full/
 ```
 ## Training
 
 ```bash
-<pre><strong>python scripts/Train_APM.py \
+python scripts/Train_APM.py \
     --train_csv data/train_set.csv \
     --test_csv  data/test_set.csv \
     --esm_dir   esm2_full/ \
@@ -43,9 +43,9 @@ python scripts/Extract_esm2_full.py --input proteins.fasta --out_dir esm2_full/<
     --model esm2amp \
     --segment_len 64 --max_segments 16 --enc_layers 2 \
     --batch_size 16 --lr 3e-5 --focal_alpha 0.25 \
-    --epochs 30 --patience 8 --val_ratio 0.1 --cv_folds 5<strong><pre>
+    --epochs 30 --patience 8 --val_ratio 0.1 --cv_folds 5
 ```
-3. Prepare train/test CSV with columns: `pathogen_protein_id,human_protein_id,label`
+
 # PipB2–MARK2. 
 Segment importance was overlaid on the protein domain architecture, identifying the KA1 autoinhibitory domain (aa 739–788) as the primary candidate target. The cross-protein attention heatmap further supported the localization of this region, while the convergent evolution model suggested that PipB2 and SARS-CoV-2 Orf9b independently target the regulatory domain of MARK2.
 
