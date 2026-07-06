@@ -55,7 +55,8 @@ Segment importance was overlaid on the protein domain architecture, identifying 
 </p>
 
 
-
+## Contact
+If you have any questions, please contact Hong Tao at: 2522111011@stu.xmut.edu.cn
 
 
 
