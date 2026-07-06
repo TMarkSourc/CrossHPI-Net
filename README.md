@@ -34,7 +34,13 @@ python scripts/Extract_esm2_full.py --input proteins.fasta --out_dir esm2_full/
 ```
 
 3. Prepare train/test CSV with columns: `pathogen_protein_id,human_protein_id,label`
+# PipB2–MARK2. 
+Segment importance was overlaid on the protein domain architecture, identifying the KA1 autoinhibitory domain (aa 739–788) as the primary candidate target. The cross-protein attention heatmap further supported the localization of this region, while the convergent evolution model suggested that PipB2 and SARS-CoV-2 Orf9b independently target the regulatory domain of MARK2.
 
+
+<p align="center">
+  <img src="Png\Fig_05.png" width="900">
+</p>
 ## Training
 
 ```bash
