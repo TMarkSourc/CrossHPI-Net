@@ -1,6 +1,19 @@
 # CrossHPI-Net
 
-Interpretable prediction of host-pathogen protein-protein interactions (HPI) using ESM-2 three-granularity features, bidirectional cross-attention, and VF-Fuse dual-path gated fusion.
+Inspired by dual-pathway gated fusion , we propose CrossHPI-Net , an interpretable bacterial–host
+protein interaction (HPI) prediction framework. The framework first utilizes the pretrained protein language model
+ESM-2 to generate three-granularity (CLS / Segment / EOS) feature embeddings for each input protein sequence,
+initiating the feature extraction process. These features are then jointly processed by a Siamese Transformer encoder and
+a bidirectional cross-protein attention module. The former leverages self-attention mechanisms to model hierarchical
+dependencies within individual proteins, whereas the latter constructs bidirectional Query ↔ Key attention matrices at
+the segment level, effectively capturing segment-level interaction patterns between bacterial effector and human host
+proteins . Finally, protein-level representations are passed into a dual-pathway gated fusion (DPF) module,
+where adaptive SN/SP dual-pathway integration is performed before a lightweight classifier outputs the interaction
+probability .
+
+<p align="center">
+  <img src="Model architecture diagram.png" width="900">
+</p>
 
 ## Install
 
@@ -49,59 +62,7 @@ python scripts/Train_APM.py --model esm2amp --ablation no_cross_attn ...
 python scripts/Train_APM.py --model esm2amp --ablation no_dpf ...
 ```
 
-## Inference & Interpretability
 
-```python
-import torch
-from models.hpinet_esm2amp import HPInetESM2AMP
-from data.dataset_esm2amp import HPInetESM2AMPDataset, collate_fn_esm2amp
-from torch.utils.data import DataLoader
 
-# Load model
-model = HPInetESM2AMP({'ablation': 'none'})
-model.load_state_dict(torch.load('checkpoints/best_model.pt'))
-model.eval()
 
-# Load data
-dataset = HPInetESM2AMPDataset('data/test_set.csv', 'esm2_full/', segment_len=64)
-loader = DataLoader(dataset, batch_size=8, collate_fn=collate_fn_esm2amp)
 
-# Inference with interpretability
-for batch in loader:
-    logits, info = model(
-        batch['bac_cls'].cuda(), batch['bac_seg'].cuda(),
-        batch['bac_seg_mask'].cuda(), batch['bac_eos'].cuda(),
-        batch['hum_cls'].cuda(), batch['hum_seg'].cuda(),
-        batch['hum_seg_mask'].cuda(), batch['hum_eos'].cuda(),
-        return_attention=True
-    )
-    probs = torch.sigmoid(logits)
-    # SN/SP ratio — the only PPI-specific interpretability signal
-    sn = info['gate_info']['sn_magnitude'].mean().item()
-    sp = info['gate_info']['sp_magnitude'].mean().item()
-    print(f"P={probs.item():.4f}, SN/SP={sn:.3f}/{sp:.3f}")
-    break
-```
-
-## Architecture
-
-```
-ESM-2 (33 layers) → Three-granularity CSE → Self-Attention
-    → BCAF Cross-Attention (bidirectional)
-    → VF-Fuse DPF (SN/SP dual-path gated fusion)
-    → Classifier
-```
-
-## Key Results
-
-- **AUPRC 0.713** on independent test set, highest among 8 compared methods
-- **SN/SP ratio** is the only interpretability signal that distinguishes positive from negative PPI pairs (p=2×10⁻¹³)
-- Ablation shows all modules contribute <0.01 ΔAUROC — their value is in interpretability, not accuracy
-
-## Citation
-
-[paper citation placeholder]
-
-## License
-
-MIT
