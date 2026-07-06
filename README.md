@@ -49,18 +49,7 @@ python scripts/Train_APM.py \
     --epochs 30 --patience 8 --val_ratio 0.1 --cv_folds 5
 ```
 
-### Ablation Experiments
 
-```bash
-# Remove CSE Transformer self-attention
-python scripts/Train_APM.py --model esm2amp --ablation no_encoder ...
-
-# Remove cross-attention
-python scripts/Train_APM.py --model esm2amp --ablation no_cross_attn ...
-
-# Remove DPF fusion
-python scripts/Train_APM.py --model esm2amp --ablation no_dpf ...
-```
 
 
 
