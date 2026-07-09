@@ -18,10 +18,10 @@ probability .
 ## Install
 
 ```bash
-<strong>git clone https://github.com/your-username/CrossHPI-Net
+git clone https://github.com/your-username/CrossHPI-Net
 cd CrossHPI-Net
 conda env create --file environment.yml
-conda activate crosshpi<strong>
+conda activate crosshpi
 ```
 
 ## Data Preparation
