@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""验证: 绝对值反映识别, 比值反映互作"""
+
 import os, sys, json, argparse, csv
 from collections import defaultdict
 import numpy as np

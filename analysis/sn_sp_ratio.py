@@ -1,15 +1,8 @@
 #!/usr/bin/env python3
 """
-Figure 6: SN/SP Ratio 作为 PPI 特异性可解释信号的完整证据
-
-四个 panel:
- a
-
-用法:
   python make_figure_6_sn_sp_ratio.py \
     --attn_dir ../attention_full \
     --label_csv ../mode/results/test_set.csv \
-    --out figure_6_real.png
 """
 import os, sys, json, csv, argparse
 import numpy as np

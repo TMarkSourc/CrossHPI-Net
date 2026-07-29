@@ -1,20 +1,5 @@
 #!/usr/bin/env python3
-"""
-Figure — Case study attention maps in Pair-EGRET / CORAL style
-================================================================
-Layout:
-  Top row:   PipB2 domain + importance bars (left)   |   MARK2 domain + bars (right)
-  Bottom:    Cross-protein attention heatmap (PipB2 segs × MARK2 segs)
 
-Refs:
-  Alam, Mahbub, Bayzid (2024). Bioinformatics 40(10): btae588.
-    "Pair-EGRET: enhancing the prediction of PPI sites through GAT
-     and protein language models." — Figure 2c.
-  CORAL (2026). bioRxiv 10.64898/2026.04.22.720174 — Figure 3a.
-
-Usage:
-  python fig_attention_aligned.py --out fig.pdf --dpi 300
-"""
 import argparse
 import numpy as np
 import matplotlib

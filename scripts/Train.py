@@ -30,7 +30,7 @@ def get_dataloaders_with_val(args, config):
 
     # ESM2_AMP: three-granularity dataset
     if model_type == "esm2amp":
-        from data.Dataset import HPInetESM2AMPDataset, collate_fn_esm2amp
+        from data.dataset import HPInetESM2AMPDataset, collate_fn_esm2amp
 
         full_train_ds = HPInetESM2AMPDataset(
             csv_path    = args.train_csv,
@@ -113,7 +113,7 @@ def get_cv_dataloaders(full_dataset, train_idx, val_idx,
 
     def make_sub(ds, idx):
         if model_type == "esm2amp":
-            from data.Dataset import HPInetESM2AMPDataset
+            from data.dataset import HPInetESM2AMPDataset
             sub = HPInetESM2AMPDataset.__new__(HPInetESM2AMPDataset)
             sub.esm_dir      = ds.esm_dir
             sub.segment_len  = ds.segment_len
@@ -147,8 +147,7 @@ def build_model(config, device):
     model_type = config.get("model_type", "original")
 
     if model_type == "esm2amp":
-        from models.Mode import HPInetESM2AMP
-        from models.Mode import FocalLoss
+        from models.crosshpi_net import HPInetESM2AMP, FocalLoss
         esm_cfg = {
             "enc_layers":        config.get("enc_layers",    2),
             "enc_heads":         config.get("enc_heads",    16),
@@ -418,16 +417,16 @@ def evaluate(model, loader, criterion, device, config,
 
 
 # =============================================================
-# 阶段1: 5折交叉验证
+# Stage 1: 5-Fold Cross-Validation
 # =============================================================
 
 def cross_validation(args, config, device):
     os.makedirs(args.output_dir, exist_ok=True)
     model_type = config.get("model_type", "original")
 
-    # 加载全量训练集
+    # Load the full training set
     if model_type == "esm2amp":
-        from data.Dataset import HPInetESM2AMPDataset, collate_fn_esm2amp
+        from data.dataset import HPInetESM2AMPDataset, collate_fn_esm2amp
         dataset = HPInetESM2AMPDataset(
             args.train_csv, args.esm_dir,
             args.segment_len, args.max_len)
@@ -507,24 +506,22 @@ def cross_validation(args, config, device):
 
 
 # =============================================================
-# 主函数
+# Main Function
 # =============================================================
 
 def main():
     parser = argparse.ArgumentParser(
-        description="HPInet 最终训练脚本（四模型 + 无数据泄露）"
+        description="Train and evaluate CrossHPI-Net without test-set leakage"
     )
-    # ── 数据路径 ──────────────────────────────────────────────
+    # ── Data Paths ──────────────────────────────────────────────
     parser.add_argument("--train_csv",     required=True)
     parser.add_argument("--test_csv",      required=True)
-    parser.add_argument("--embedding_dir", default=None,
-                        help="旧模型用：ESM-2 整体 embedding 目录")
     parser.add_argument("--esm_dir",       default=None,
-                        help="esm2amp 用：esm2_full 目录（含 .pt 文件）")
+                        help="For esm2amp: esm2_full directory containing .pt files")
     parser.add_argument("--output_dir",    default="checkpoints")
 
-    # ── 训练超参 ──────────────────────────────────────────────
-    parser.add_argument("--epochs",       type=int,   default=50)
+    # ── Training Hyperparameters ─────────────────────────────────
+    parser.add_argument("--epochs",       type=int,   default=30)
     parser.add_argument("--batch_size",   type=int,   default=32)
     parser.add_argument("--lr",           type=float, default=6e-5)
     parser.add_argument("--max_len",      type=int,   default=1000)
@@ -538,56 +535,49 @@ def main():
     parser.add_argument("--val_ratio",    type=float, default=0.1)
     parser.add_argument("--device",       default="cuda:0")
 
-    # ── 模型选择 ──────────────────────────────────────────────
-    parser.add_argument("--model", default="improved_v2",
-                        choices=["original", "improved",
-                                 "improved_v2", "esm2amp"],
-                        help="esm2amp=新推荐 | improved_v2=旧推荐")
+    # ── Model Selection ─────────────────────────────────────────
+    parser.add_argument(
+        "--model",
+        default="esm2amp",
+        choices=["esm2amp"],
+        help="CrossHPI-Net three-granularity ESM-2 model",
+    )
 
-    # ── 旧模型专属参数 ────────────────────────────────────────
-    parser.add_argument("--cross_n_heads",  type=int, default=4)
-    parser.add_argument("--cross_n_layers", type=int, default=2)
-    parser.add_argument("--fusion_mode",    default="full",
-                        choices=["full", "cross_only",
-                                 "original", "cross_simple"])
-
-    # ── esm2amp 专属参数 ──────────────────────────────────────
+    # ── CrossHPI-Net parameters ─────────────────────────────────
     parser.add_argument("--segment_len",   type=int, default=64,
-                        help="每个 segment 的残基数")
+                        help="Number of residues per segment")
     parser.add_argument("--max_segments",  type=int, default=16,
-                        help="encoder 最多接受的 segment 数")
-    parser.add_argument("--enc_layers",    type=int, default=2,
-                        help="ESM2_AMP encoder Transformer 层数")
+                        help="Maximum number of segments accepted by the encoder")
+    parser.add_argument("--enc_layers",    type=int, default=4,
+                        help="Number of Transformer layers in the ESM2_AMP encoder")
     parser.add_argument("--enc_heads",     type=int, default=16,
-                        help="encoder 注意力头数（1280/80=16）")
+                        help="Number of attention heads in the 256-dimensional encoder")
     parser.add_argument("--cross_layers",  type=int, default=1,
-                        help="跨蛋白 cross-attention 层数")
+                        help="Number of cross-protein cross-attention layers")
     parser.add_argument("--cross_heads",   type=int, default=16)
     parser.add_argument("--dpf_hidden",    type=int, default=128,
-                        help="VF-Fuse DPF 每条路径宽度")
+                        help="Width of each VF-Fuse DPF pathway")
     parser.add_argument("--dpf_lambda",    type=float, default=0.1)
     parser.add_argument("--classifier_hidden", type=int, default=128)
     parser.add_argument("--ablation",      default="none",
                         choices=["none", "no_encoder", "no_cross_attn",
                                  "no_dpf", "no_cross+dpf"],
-                        help="消融实验：none=完整, no_encoder=去CSE Transformer, "
-                             "no_cross_attn=去交叉注意力, no_dpf=去DPF融合")
+                        help="Ablation study: none=full model, no_encoder=remove CSE Transformer, "
+                             "no_cross_attn=remove cross-attention, no_dpf=remove DPF fusion")
 
     args = parser.parse_args()
 
-    # ── 路径校验 ──────────────────────────────────────────────
+    # ── Path Validation ─────────────────────────────────────────
     if args.model == "esm2amp" and args.esm_dir is None:
-        parser.error("--model esm2amp 需要提供 --esm_dir")
-    if args.model != "esm2amp" and args.embedding_dir is None:
-        parser.error(f"--model {args.model} 需要提供 --embedding_dir")
+        parser.error("--model esm2amp requires --esm_dir")
 
     device = torch.device(
         args.device if torch.cuda.is_available() else "cpu")
-    print(f"使用设备: {device}")
+    print(f"Using device: {device}")
 
-    # ── config 字典 ───────────────────────────────────────────
+    # ── Configuration Dictionary ────────────────────────────────
     config = {
-        # 通用
+        # General
         "model_type":        args.model,
         "max_len":           args.max_len,
         "dropout":           0.1,
@@ -599,17 +589,10 @@ def main():
         "use_ema":           args.use_ema,
         "ema_decay":         args.ema_decay,
         "grad_accum_steps":  args.grad_accum,
-        # 旧模型字段（esm2amp 不用，但不会冲突）
         "d_in":              1280,
         "d_model":           256,
-        "n_layers":          3,
-        "n_heads":           2,
         "classifier_hidden": args.classifier_hidden,
         "ablation":          args.ablation,
-        "cross_n_heads":     args.cross_n_heads,
-        "cross_n_layers":    args.cross_n_layers,
-        "fusion_mode":       args.fusion_mode,
-        # esm2amp 专属
         "enc_layers":        args.enc_layers,
         "enc_heads":         args.enc_heads,
         "max_segments":      args.max_segments,
@@ -624,41 +607,34 @@ def main():
     with open(f"{args.output_dir}/config.json", "w") as f:
         json.dump(config, f, indent=2)
 
-    # ── 打印配置摘要 ──────────────────────────────────────────
+    # ── Print Configuration Summary ─────────────────────────────
     print(f"\n{'='*60}")
-    print(f"  HPInet 训练脚本（四模型 + 无数据泄露）")
+    print("  CrossHPI-Net Training (Independent Test Set Isolated)")
     print(f"{'='*60}")
-    print(f"  模型:         {args.model}")
+    print(f"  Model:        {args.model}")
     print(f"  focal_alpha:  {args.focal_alpha}")
     print(f"  patience:     {args.patience}")
     print(f"  EMA:          {'ON' if args.use_ema else 'OFF'}")
-    print(f"  梯度累积:     {args.grad_accum} 步")
-    print(f"  内部验证集:   {args.val_ratio*100:.0f}%")
-    if args.model == "esm2amp":
-        print(f"  ESM dir:      {args.esm_dir}")
-        print(f"  segment_len:  {args.segment_len}")
-        print(f"  max_segments: {args.max_segments}")
-        print(f"  enc_layers:   {args.enc_layers}  "
-              f"enc_heads: {args.enc_heads}")
-        print(f"  cross_layers: {args.cross_layers}  "
-              f"dpf_hidden: {args.dpf_hidden}")
-        if args.ablation != "none":
-            print(f"  ★ 消融模式:   {args.ablation}")
-    else:
-        print(f"  embedding_dir:{args.embedding_dir}")
-        if args.model in ("improved", "improved_v2"):
-            print(f"  Cross-Attn:   heads={args.cross_n_heads} "
-                  f"layers={args.cross_n_layers} "
-                  f"fusion={args.fusion_mode}")
+    print(f"  Grad accum:   {args.grad_accum} steps")
+    print(f"  Internal val: {args.val_ratio*100:.0f}%")
+    print(f"  ESM dir:      {args.esm_dir}")
+    print(f"  segment_len:  {args.segment_len}")
+    print(f"  max_segments: {args.max_segments}")
+    print(f"  enc_layers:   {args.enc_layers}  "
+          f"enc_heads: {args.enc_heads}")
+    print(f"  cross_layers: {args.cross_layers}  "
+          f"dpf_hidden: {args.dpf_hidden}")
+    if args.ablation != "none":
+        print(f"  Ablation mode:{args.ablation}")
 
-    # ── 阶段1: 5折交叉验证 ────────────────────────────────────
+    # ── Stage 1: 5-Fold Cross-Validation ────────────────────────
     if not args.skip_cv:
-        print(f"\n{'='*60}\n  阶段1: {args.cv_folds}折交叉验证\n{'='*60}")
+        print(f"\n{'='*60}\n  Stage 1: {args.cv_folds}-Fold Cross-Validation\n{'='*60}")
         cross_validation(args, config, device)
 
-    # ── 阶段2: 训练最终模型 ───────────────────────────────────
-    print(f"\n{'='*60}\n  阶段2: 训练最终模型\n{'='*60}")
-    print("  [已修复] 早停 / 模型选择使用内部验证集，测试集完全隔离")
+    # ── Stage 2: Train Final Model ──────────────────────────────
+    print(f"\n{'='*60}\n  Stage 2: Train Final Model\n{'='*60}")
+    print("  [Fixed] Early stopping and model selection use the internal validation set; the test set remains fully isolated")
 
     train_loader, val_loader, test_loader = get_dataloaders_with_val(
         args, config)
@@ -716,35 +692,29 @@ def main():
     with open(f"{args.output_dir}/training_log.json", "w") as f:
         json.dump(log, f, indent=2)
 
-    # ── 阶段3: 独立测试集（只跑一次）─────────────────────────
-    print(f"\n{'='*60}\n  阶段3: 独立测试集评估\n{'='*60}")
-    print("  [已修复] 测试集在此处首次推断，结果完全独立")
+    # ── Stage 3: Independent Test Set (Run Once) ────────────────
+    print(f"\n{'='*60}\n  Stage 3: Independent Test Set Evaluation\n{'='*60}")
+    print("  [Fixed] The test set is evaluated here for the first time, keeping the results fully independent")
 
     model.load_state_dict(
         torch.load(f"{args.output_dir}/best_model.pt",
                    map_location=device))
     final = evaluate(
         model, test_loader, criterion, device, config,
-        search_threshold=True)
+        search_threshold=False)
 
-    print(f"\n  结果（阈值=0.5）:")
+    print(f"\n  Results (threshold=0.5):")
     for k in ["accuracy", "sensitivity", "specificity", "precision",
               "f1_score", "mcc", "auroc", "auprc"]:
         print(f"    {k:12s}: {final[k]:.4f}")
     print(f"    tp={final['tp']}  tn={final['tn']}  "
           f"fp={final['fp']}  fn={final['fn']}")
 
-    if "optimal_threshold" in final:
-        print(f"\n  最优阈值 = {final['optimal_threshold']}: "
-              f"f1={final['optimal_f1']:.4f}  "
-              f"mcc={final['optimal_mcc']:.4f}  "
-              f"(vs 阈值=0.5: f1={final['f1_score']:.4f})")
-
     with open(f"{args.output_dir}/final_test_metrics.json", "w") as f:
         json.dump(final, f, indent=2)
 
-    print(f"\n  完成！最佳 epoch={es.best_epoch} | "
-          f"best_model → {args.output_dir}/best_model.pt")
+    print(f"\n  Done! Best epoch={es.best_epoch} | "
+          f"best_model -> {args.output_dir}/best_model.pt")
 
 
 if __name__ == "__main__":

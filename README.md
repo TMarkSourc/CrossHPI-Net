@@ -1,64 +1,118 @@
 # CrossHPI-Net
 
-Inspired by dual-pathway gated fusion , we propose CrossHPI-Net , an interpretable bacterial–host
-protein interaction (HPI) prediction framework. The framework first utilizes the pretrained protein language model
-ESM-2 to generate three-granularity (CLS / Segment / EOS) feature embeddings for each input protein sequence,
-initiating the feature extraction process. These features are then jointly processed by a Siamese Transformer encoder and
-a bidirectional cross-protein attention module. The former leverages self-attention mechanisms to model hierarchical
-dependencies within individual proteins, whereas the latter constructs bidirectional Query ↔ Key attention matrices at
-the segment level, effectively capturing segment-level interaction patterns between bacterial effector and human host
-proteins . Finally, protein-level representations are passed into a dual-pathway gated fusion (DPF) module,
-where adaptive SN/SP dual-pathway integration is performed before a lightweight classifier outputs the interaction
-probability .
+CrossHPI-Net is an interpretable deep-learning framework for predicting
+bacterial effector--human host protein interactions. It combines frozen ESM-2
+representations at CLS, segment, and EOS granularity with a Siamese Transformer
+encoder, bidirectional cross-protein attention, and dual-pathway gated fusion.
 
-<p align="center">
-  <img src="Model architecture diagram.png" width="900">
-</p>
+![CrossHPI-Net architecture](figures/model_architecture.png)
 
-## Install
+## Repository contents
+
+```text
+analysis/       Interpretability and figure-generation scripts
+checkpoints/    Trained CrossHPI-Net checkpoints
+data/           Train/test pairs and small demonstration features
+figures/        Manuscript figures and architecture diagram
+models/         CrossHPI-Net model implementation
+scripts/        Feature extraction and training entry points
+sequences/      Bacterial and human protein FASTA files
+```
+
+The included pair-level split contains 17,494 training pairs and 1,943 held-out
+test pairs. Putative negatives are computationally generated and should not be
+interpreted as experimentally validated non-interactions. The released split
+tests unseen protein-pair combinations; individual proteins are not required
+to be disjoint between training and test sets.
+
+## Installation
 
 ```bash
-git clone https://github.com/your-username/CrossHPI-Net
+git clone https://github.com/HongTao017/CrossHPI-Net.git
 cd CrossHPI-Net
 conda env create --file environment.yml
-conda activate crosshpi
+conda activate CrossHPI-Net
 ```
 
-## Data Preparation
-1. Download protein sequences in FASTA format
-2. Extract ESM-2 embeddings (three-granularity: CLS / segment / EOS):
-3. Prepare train/test CSV with columns: `pathogen_protein_id,human_protein_id,label`
+The experiments were run with Python 3.9 and PyTorch on an NVIDIA GPU. ESM-2
+feature extraction can run on CPU but is substantially slower.
+
+## ESM-2 feature extraction
+
+ESM-2 embeddings are not committed because of their size. Generate the required
+CLS, residue, and EOS tensors from the released FASTA files:
 
 ```bash
-python scripts/Extract_esm2_full.py --input proteins.fasta --out_dir esm2_full/
+python scripts/extract_esm2.py \
+  --input sequences/bacteria_protein/bacteria_protein_sequences.fasta \
+          sequences/human_protein/human_protein_sequences.fasta \
+  --output_dir esm2_full \
+  --max_residues 1000
 ```
-## Training
+
+CrossHPI-Net uses `esm2_t33_650M_UR50D`. Consistent with the released training
+configuration, sequences longer than 1,000 residues are truncated during
+feature extraction and model input construction.
+
+## Training and independent testing
+
+The following command matches the principal manuscript configuration:
 
 ```bash
-python scripts/Train_APM.py \
-    --train_csv data/train_set.csv \
-    --test_csv  data/test_set.csv \
-    --esm_dir   esm2_full/ \
-    --output_dir checkpoints/ \
-    --model esm2amp \
-    --segment_len 64 --max_segments 16 --enc_layers 2 \
-    --batch_size 16 --lr 3e-5 --focal_alpha 0.25 \
-    --epochs 30 --patience 8 --val_ratio 0.1 --cv_folds 5
+python scripts/Train.py \
+  --train_csv data/train_set.csv \
+  --test_csv data/test_set.csv \
+  --esm_dir esm2_full \
+  --output_dir outputs/main \
+  --model esm2amp \
+  --segment_len 64 \
+  --max_len 1000 \
+  --max_segments 16 \
+  --enc_layers 4 \
+  --enc_heads 16 \
+  --cross_layers 1 \
+  --cross_heads 16 \
+  --batch_size 32 \
+  --lr 6e-5 \
+  --epochs 30 \
+  --patience 15 \
+  --focal_alpha 0.25 \
+  --val_ratio 0.1 \
+  --cv_folds 5
 ```
 
-# PipB2–MARK2. 
-Segment importance was overlaid on the protein domain architecture, identifying the KA1 autoinhibitory domain (aa 739–788) as the primary candidate target. The cross-protein attention heatmap further supported the localization of this region, while the convergent evolution model suggested that PipB2 and SARS-CoV-2 Orf9b independently target the regulatory domain of MARK2.
+Model selection and early stopping use an internal validation subset. The
+independent test set is evaluated only after final model selection, using the
+fixed decision threshold of 0.5. The script writes the resolved configuration,
+fold checkpoints, training log, best model, and final test metrics to the
+selected output directory.
 
+## Reported independent-test performance
 
-<p align="center">
-  <img src="Png\Fig_05.png" width="900">
-</p>
+| Model | AUROC | AUPRC | F1 | MCC |
+|---|---:|---:|---:|---:|
+| CrossHPI-Net | 0.918 | 0.713 | 0.558 | 0.576 |
 
+## Interpretability analyses
+
+The `analysis/` directory contains the released SN/SP ratio, sequence-length
+control, within-pathogen control, and PipB2--MARK2 case-study scripts. Inspect
+the command-line interface of each reusable analysis script before execution:
+
+```bash
+python analysis/sn_sp_ratio.py --help
+python analysis/stage4_validation.py --help
+python analysis/validate_recognition_vs_interaction.py --help
+python analysis/attention_aligned.py --help
+```
+
+Attention and SN/SP signals are model-derived explanatory evidence rather than
+direct experimental confirmation of physical binding interfaces.
 
 ## Contact
-If you have any questions, please contact Hong Tao at: shihua@xmut.edu.cn
 
+Correspondence: Hua Shi, `shihua@xmut.edu.cn`
 
+## License
 
-
-
+This project is released under the MIT License. See [LICENSE](LICENSE).

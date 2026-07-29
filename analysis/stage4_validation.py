@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Stage 4: Recognition-vs-Interaction Validation — 真实数据版
-适配 attention_full (无 UniProt 缓存, 只用 length proxy)
+""" Recognition-vs-Interaction Validation
+attention_full
 """
 import os, sys, json, argparse, csv, warnings
 import numpy as np
