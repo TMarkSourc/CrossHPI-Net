@@ -1,26 +1,4 @@
-"""
-data/dataset_esm2amp.py
-=================================================================
-ESM2_AMP 三粒度特征数据加载器
 
-每条蛋白加载: dict (来自 extract_esm2_full.py)
-    {'cls': (D,), 'residues': (L, D), 'eos': (D,)}
-
-按 ESM2_AMP 论文方案, 把 residues 切成固定长度 segments:
-    segment_len = 64 (论文默认)
-    每个 segment 内做 mean pooling → (D,)
-    一条蛋白得到 N_seg = ceil(L / 64) 个 segment 向量
-
-最终每条蛋白产出:
-    cls:      (D,)
-    segments: (N_seg, D)        ← 数量随蛋白长度变
-    eos:      (D,)
-
-Padding 策略:
-    同 batch 内不同蛋白的 N_seg 不同, 用 max(N_seg) 做 padding,
-    并返回 seg_mask 标记哪些 segment 是有效的.
-=================================================================
-"""
 
 import os
 import csv
