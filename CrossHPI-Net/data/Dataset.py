@@ -8,11 +8,7 @@ from torch.utils.data import Dataset, DataLoader
 
 
 def make_segments(residues: torch.Tensor, segment_len: int = 64) -> torch.Tensor:
-    """
-    把 (L, D) 残基特征切成 (N_seg, D) 段特征, 每段内 mean pool.
-      N_seg = ceil(L / segment_len)
-    最后一段可能不足 segment_len, 也做 mean pool.
-    """
+
     L, D = residues.shape
     n_seg = math.ceil(L / segment_len)
     segs = []
